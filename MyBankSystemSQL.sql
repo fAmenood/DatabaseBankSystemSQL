@@ -268,3 +268,140 @@ FROM Clients cli
 JOIN Accounts acc ON cli.IdClient=acc.IdClient
 JOIN Cards car ON acc.IdAccount=car.IdAccount
 GROUP BY cli.FirstName,cli.LastName,acc.Balance;
+
+
+
+GO 
+CREATE OR ALTER PROCEDURE AddMoneyFromAccountToCard
+	@IdCard INT,
+	@Amount DECIMAL(15,2)
+AS 
+BEGIN	
+	DECLARE @IdAccount INT;
+	DECLARE @AccountBalance DECIMAL(15,2);
+	DECLARE @CardBalance DECIMAL(15,2);
+	DECLARE @AvailableBalance Decimal(15,2);
+
+	BEGIN TRY
+		BEGIN TRANSACTION;
+
+			SELECT @IdAccount=IdAccount FROM Cards WHERE IdCard=@IdCard;
+			IF @IdAccount IS NULL
+			BEGIN 
+				ROLLBACK;
+				THROW 50000, 'Card not found', 1;
+			END;
+
+			SELECT @AccountBalance= Balance FROM Accounts
+			WHERE IdAccount= @IdAccount;
+
+			SELECT @CardBalance = ISNULL(SUM(Balance),0) FROM Cards
+			WHERE IdAccount = @IdAccount;
+
+			SET @AvailableBalance = @AccountBalance-@CardBalance;
+
+			if @AvailableBalance<@Amount
+			BEGIN 
+				ROLLBACK;
+				THROW 50001,
+				'Not enough money ',1;				
+			END;
+			
+			UPDATE Cards SET Balance += @Amount
+			WHERE IdCard =@IdCard;
+
+			COMMIT TRANSACTION;
+
+			PRINT 'Successfully transfered ' + CONVERT(VARCHAR(20),@Amount) + ' to card ' + CONVERT(VARCHAR(20),@IdCard);
+
+	END TRY
+	BEGIN CATCH
+		IF @@TRANCOUNT >0
+			ROLLBACK;
+
+		PRINT 'Error in tranfering funds: ' + ERROR_MESSAGE();
+		THROW;
+	END CATCH;
+END;
+GO
+
+SELECT * FROM Cards WHERE IdCard=4;
+EXEC AddMoneyFromAccountToCard @IdCard = 4,@Amount =10;
+SELECT * FROM Cards WHERE IdCard =4;
+
+
+
+GO
+CREATE OR ALTER TRIGGER AccountBalanceTrigger ON Accounts AFTER UPDATE,INSERT 
+AS
+BEGIN 
+	IF UPDATE(Balance)
+	BEGIN
+		IF EXISTS
+		(
+			SELECT ins.IdAccount
+			FROM inserted ins
+			LEFT JOIN
+			(
+				SELECT IdAccount,SUM(Balance) AS CardBalance
+				FROM Cards
+				GROUP BY IdAccount
+			) car ON ins.IdAccount= car.IdAccount
+			WHERE ins.Balance< ISNULL(car.CardBalance,0)
+		)
+		BEGIN
+			ROLLBACK;
+			THROW 50000,'The account balance cannot be less than the amount of the card balance',1;
+		END
+	END
+END;
+
+GO
+CREATE OR ALTER TRIGGER CardBalanceTrigger ON CARDS AFTER UPDATE,INSERT
+AS 
+BEGIN
+	IF EXISTS
+	(
+		SELECT acc.IdAccount 
+		FROM Accounts acc
+		JOIN
+		(
+			SELECT IdAccount,SUM(Balance) AS CardBalance 
+			FROM Cards
+			GROUP BY IdAccount
+		)car ON acc.IdAccount= car.IdAccount
+		WHERE acc.Balance = car.CardBalance
+	)
+	BEGIN
+		ROLLBACK;
+		THROW 50001, 'The amount of card balances cannot exceed the account balance',1;
+	END;
+END;
+GO
+
+
+
+BEGIN TRY
+	UPDATE Accounts
+	SET Balance=1240
+	WHERE IdAccount=1
+END TRY 
+BEGIN CATCH
+	PRINT 'Error: ' + ERROR_MESSAGE();
+END CATCH
+
+BEGIN TRY
+	UPDATE Cards
+	SET Balance=900
+	WHERE IdCard=4
+
+	UPDATE Cards
+	SET Balance=600
+	WHERE IdCard=2
+END TRY
+BEGIN CATCH
+	PRINT 'Error: ' + ERROR_MESSAGE()
+END CATCH
+
+SELECT * FROM Accounts WHERE IdAccount = 1 
+select * from Cards WHERE IdCard IN (2,4);
