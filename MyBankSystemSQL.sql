@@ -140,3 +140,13 @@ FROM Cards car
 JOIN Accounts acc ON car.IdAccount = acc.IdAccount
 Join Banks bank ON acc.IdBank= bank.IdBank
 Join Clients cli ON acc.IdClient=cli.IdClient
+
+
+	
+SELECT acc.IdAccount,acc.Balance,
+ ISNULL(SUM(car.Balance),0) AS AllCardsBalance,
+ acc.Balance - ISNULL(SUM(car.Balance),0) as diff
+FROM Accounts acc
+LEFT JOIN Cards car ON acc.IdAccount = car.IdAccount
+GROUP BY acc.IdAccount, acc.Balance
+HAVING acc.Balance <> ISNULL(SUM(car.Balance),0);
