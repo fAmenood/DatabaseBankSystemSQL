@@ -171,3 +171,89 @@ SELECT sd.DescriptionName,
 
 FROM StatusDescription sd
 JOIN SocialStatuses ss ON sd.IdDescription =ss.IdDescription
+
+
+
+GO
+CREATE PROCEDURE AddMoneyForSocialStatus
+	@IdStatus INT 
+AS
+BEGIN
+
+
+
+	BEGIN TRY
+		BEGIN TRANSACTION;
+		IF NOT EXISTS(SELECT 1 FROM SocialStatuses WHERe IdStatus= @IdStatus)
+		BEGIN
+			ROLLBACK TRANSACTION;
+			THROW 50000,'Invalid id',1;
+
+		END;
+	
+		IF NOT EXISTS
+		(
+			SELECT 1 FROM Accounts acc
+			JOIN Clients cli ON acc.IdClient=cli.IdClient
+			WHERE cli.IdStatus = @IdStatus
+		)
+
+		BEGIN
+			ROLLBACK TRANSACTION;
+			THROW 50001,'Does not have accounts for this status',1;
+		END;
+
+		UPDATE acc
+		SET acc.Balance +=10
+		FROM Accounts acc
+		JOIN Clients cli ON acc.IdClient= cli.IdClient
+		WHERE cli.IdStatus= @IdStatus;
+
+		COMMIT TRANSACTION;
+		PRINT 'Ten dollars successfully added';
+	END TRY
+	BEGIN CATCH
+		IF @@TRANCOUNT>0
+			ROLLBACK TRANSACTION;
+
+
+		PRINT 'Error ' + ERROR_MESSAGE();
+		THROW;
+	END CATCH
+END;
+GO
+
+EXEC AddMoneyForSocialStatus @IdStatus = 10;
+
+DECLARE @IdStatusWithoutAccounts INT;
+SELECT TOP 1 @IdStatusWithoutAccounts=IdStatus
+FROM SocialStatuses
+WHERE IdStatus NOT IN
+(
+	SELECT DISTINCT IdStatus FROM Clients
+	WHERE IdClient IN (SELECT IdClient FROM Accounts)
+);
+
+IF @IdStatusWithoutAccounts IS NOT NULL
+BEGIN
+	EXEC AddMoneyForSocialStatus @IdStatus= @IdStatusWithoutAccounts;
+END;
+ELSE
+BEGIN
+	PRINT 'Statuses have at least one account';
+END
+
+BEGIN
+	DECLARE @IdStatusRight INT =2;
+
+
+	SELECT a.IdAccount,a.Balance AS BalanceBeforeMoney, cli.IdStatus FROM Accounts a
+	JOIN Clients cli ON cli.IdClient=a.IdClient
+	WHERE cli.IdStatus =@IdStatusRight;
+
+	EXEC AddMoneyForSocialStatus @IdStatus =@IdStatusRight;
+
+	SELECT a.IdAccount,a.Balance AS BalanceAfterMoney, cli.IdStatus FROM Accounts a
+	JOIN Clients cli ON cli.IdClient=a.IdClient
+	WHERE cli.IdStatus =@IdStatusRight;
+END
