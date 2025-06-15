@@ -150,3 +150,12 @@ FROM Accounts acc
 LEFT JOIN Cards car ON acc.IdAccount = car.IdAccount
 GROUP BY acc.IdAccount, acc.Balance
 HAVING acc.Balance <> ISNULL(SUM(car.Balance),0);
+
+
+SELECT sd.DescriptionName, COUNT(car.IdCard) AS Amount
+FROM StatusDescription sd
+JOIN SocialStatuses ss ON sd.IdDescription= ss.IdDescription
+JOIN Clients cli ON cli.IdStatus=ss.IdStatus
+JOIN Accounts acc ON cli.IdClient=acc.IdClient
+JOIN Cards car ON acc.IdAccount=car.IdAccount
+GROUP BY sd.DescriptionName;
