@@ -257,3 +257,14 @@ BEGIN
 	JOIN Clients cli ON cli.IdClient=a.IdClient
 	WHERE cli.IdStatus =@IdStatusRight;
 END
+
+
+SELECT cli.FirstName + ' ' +cli.LastName AS FullName,
+	acc.Balance,
+	ISNULL(SUM(car.Balance),0) AS CardBalance,
+	acc.Balance - ISNULL(SUM(car.Balance),0) AS AvailableBalance 
+
+FROM Clients cli
+JOIN Accounts acc ON cli.IdClient=acc.IdClient
+JOIN Cards car ON acc.IdAccount=car.IdAccount
+GROUP BY cli.FirstName,cli.LastName,acc.Balance;
