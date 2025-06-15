@@ -131,3 +131,12 @@ SELECT DISTINCT bank.NameBank FROM Banks bank
 JOIN Branches br On bank.IdBank=br.IdBank
 JOIN Cities c On c.IdCity =br.IdCity
 WHERE c.NameCity= N'Минск';
+
+
+SELECT cli.FirstName +' ' + cli.LastName as NameClient,
+	car.NumberCard, car.Balance,
+	bank.NameBank
+FROM Cards car
+JOIN Accounts acc ON car.IdAccount = acc.IdAccount
+Join Banks bank ON acc.IdBank= bank.IdBank
+Join Clients cli ON acc.IdClient=cli.IdClient
