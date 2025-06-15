@@ -1,0 +1,127 @@
+CREATE DATABASE BankSystemSQL;
+
+USE BankSystemSQL;
+
+CREATE TABLE Cities
+(
+	IdCity Int PRIMARY KEY IDENTITY(1,1),
+	NameCity NVARCHAR(50) NOT NULL
+
+);
+INSERT INTO Cities(NameCity) VALUES (N'Минск'), (N'Могилев'), (N'Витебск'),(N'Гродно'),(N'Гомель'),(N'Брест');
+
+
+
+CREATE TABLE Banks
+(
+	IdBank INT PRIMARY KEY IDENTITY(1,1),
+	NameBank NVARCHAR(50) NOT NULL
+);
+
+INSERT INTO Banks(NameBank) Values ('Беларусбанк'),('Альфа-банк'),('Сбер банк'),('Банк ВТБ'),('ПаритетБанк'),('БСБ Банк');
+
+
+
+
+CREATE TABLE Branches
+(
+	IdBranch INT PRIMARY KEY IDENTITY(1,1),
+	IdCity INT NOT NULL,
+	IdBank INT NOT NULL,
+	BranchAddress NVARCHAR(50) NOT NULL,
+	FOREIGN KEY (IdBank) REFERENCES dbo.Banks(IdBank),
+	FOREIGN KEY (IdCity) REFERENCES dbo.Cities(IdCity)
+);
+
+INSERT INTO Branches(IdCity,IdBank,BranchAddress) VALUES
+(1,2,N'ул.Советская, 56'),
+(1,3,N'ул Ленина, 136'),
+(2,2,N'проспект Независимости, 78'),
+(5,4,N'ул Светлое, 12'),
+(3,5,N'ул Непокоренных, 45');
+
+
+
+CREATE TABLE StatusDescription
+(
+	IdDescription INT PRIMARY KEY IDENTITY(1,1),
+	DescriptionName NVARCHAR(50) NOT NULL
+);
+
+INSERT INTO StatusDescription(DescriptionName) VALUES (N'Инвалид'),(N'Безработный'),(N'Студент'),(N'Пенсионер'),(N'Самозанятый'),(N'Работник')
+
+
+
+CREATE TABLE SocialStatuses
+(
+	IdStatus INT PRIMARY KEY IDENTITY(1,1),
+	IdDescription INT NOT NULL,
+	CONSTRAINT FK_SocialStatuses_StatusDescription FOREIGN KEY (IdDescription) REFERENCES StatusDescription(IdDescription)
+);
+
+INSERT INTO SocialStatuses(IdDescription) VALUES (1),(2),(3),(4),(5),(6);
+
+
+
+
+CREATE TABLE Clients
+(
+	IdClient INT PRIMARY KEY IDENTITY(1,1),
+	FirstName NVARCHAR(20) NOT NULL,
+	LastName NVARCHAR(20) NOT NULL,
+	PhoneNumber NVARCHAR(50) NOT NULL,
+	Email NVARCHAR(100),
+	IdStatus INT NOT NULL,
+	CONSTRAINT FK_Clients_SocialStatuses FOREIGN KEY (IdStatus) REFERENCES SocialStatuses(IdStatus)
+);
+
+
+INSERT INTO Clients(FirstName,LastName,PhoneNumber,Email,IdStatus) VALUES 
+(N'Иван',N'Иванов','+375291623456',N'ivanov@yandex.ru',2),
+(N'Дмитрий',N'Александров','+375441185819',N'dmitrii@mail.ru',3),
+(N'Александр',N'Николаев','+375291944758',N'alexxela@gmail.com',3),
+(N'Антонина','NСтрельцова','+375254756437',N'antonina2001@gmail.com',3),
+(N'Наталья',N'Полосова','+375221141768',N'natalia@mail.ru',6),
+(N'Петр',N'Петров','+375441754673',N'petrovpetr@mail.ru',6);
+
+
+
+CREATE TABLE Accounts
+(
+	IdAccount INT PRIMARY KEY IDENTITY(1,1),
+	IdClient INT NOT NULL,
+	IdBank INT NOT NULL,
+	Balance DECIMAL(15,2) DEFAULT 0
+	FOREIGN KEY (IdClient) REFERENCES Clients(IdClient),
+	FOREIGN KEY (IdBank) REFERENCES Banks(IdBank),
+	CONSTRAINT UQ_Client_Bank UNIQUE (IdClient,IdBank)
+);
+ALTER TABLE Accounts WITH NOCHECK
+	ADD CHECK (Balance>=0);
+
+INSERT INTO Accounts(IdClient,IdBank,Balance) VALUES
+(1,1,1250),
+(1,2,1500),
+(2,3,750),
+(3,1,1500),
+(5,4,843),
+(6,5,256);
+
+
+
+
+CREATE TABLE Cards
+(
+	IdCard INT PRIMARY KEY IDENTITY(1,1),
+	IdAccount INT NOT NULL,
+	NumberCard VARCHAR(20) NOT NULL UNIQUE,
+	Balance Decimal(15,2) DEFAULT 0,
+    FOREIGN KEY (IdAccount) REFERENCES Accounts(IdAccount)
+);
+
+INSERT INTO Cards(IdAccount,NumberCard,Balance) VALUES
+(1,'5747171747391452',500),
+(1,'7561905637185261',750),
+(3,'3315767281932531',600),
+(5,'1185272958282599',443),
+(4,'8875726185750182',1100);
