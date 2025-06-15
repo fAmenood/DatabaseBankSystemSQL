@@ -125,3 +125,9 @@ INSERT INTO Cards(IdAccount,NumberCard,Balance) VALUES
 (3,'3315767281932531',600),
 (5,'1185272958282599',443),
 (4,'8875726185750182',1100);
+
+
+SELECT DISTINCT bank.NameBank FROM Banks bank
+JOIN Branches br On bank.IdBank=br.IdBank
+JOIN Cities c On c.IdCity =br.IdCity
+WHERE c.NameCity= N'Минск';
