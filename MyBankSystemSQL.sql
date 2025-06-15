@@ -159,3 +159,15 @@ JOIN Clients cli ON cli.IdStatus=ss.IdStatus
 JOIN Accounts acc ON cli.IdClient=acc.IdClient
 JOIN Cards car ON acc.IdAccount=car.IdAccount
 GROUP BY sd.DescriptionName;
+
+
+SELECT sd.DescriptionName,
+(
+	SELECT COUNT(*) FROM Clients cli 
+	JOIN Accounts acc ON cli.IdClient = acc.IdClient
+	JOIN Cards car ON acc.IdAccount = car.IdAccount
+	WHERE cli.IdStatus = ss.IdStatus
+) AS Amount
+
+FROM StatusDescription sd
+JOIN SocialStatuses ss ON sd.IdDescription =ss.IdDescription
